@@ -192,6 +192,18 @@ class SourceContractCLITest(unittest.TestCase):
                 self.assertEqual(self.search("tidewater")[0]["source"]["id"], HARBOR)
                 self.assertEqual(self.search("starlane")[0]["source"]["id"], ORBIT)
 
+    def test_malformed_uri_is_rejected_without_traceback_and_previous_index_survives(self):
+        self.index()
+        records = self.records()
+        records[0]["uri"] = "https://[invalid"
+        self.write_records(records)
+        error = self.cli_error("index", self.root, "--db", self.db, "--sources", self.manifest)
+        self.assertRegex(error, r"source 1")
+        self.assertRegex(error, r"uri")
+        # the failed import must not have replaced the earlier index
+        self.assertEqual(self.search("tidewater")[0]["source"]["id"], HARBOR)
+        self.assertEqual(self.search("starlane")[0]["source"]["id"], ORBIT)
+
     def test_directory_index_without_manifest_reports_file_sources_without_guessing(self):
         self.assertEqual(self.cli("index", self.root, "--db", self.db), {"files": 3, "passages": 7})
         hit = self.search("lighthouse")[0]
