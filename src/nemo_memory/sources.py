@@ -80,7 +80,10 @@ def _record(item: object, position: int) -> SourceRecord:
         if moment.tzinfo is None:
             raise SourceError(f"{where} created_at needs a UTC offset: {created_at!r}")
     if uri is not None:
-        parts = urlsplit(uri)
+        try:
+            parts = urlsplit(uri)
+        except ValueError as exc:
+            raise SourceError(f"{where} uri is not a valid absolute URI: {uri!r}") from exc
         if not parts.scheme or not parts.netloc:
             raise SourceError(f"{where} uri must be absolute, with a scheme: {uri!r}")
     return SourceRecord(**values)  # type: ignore[arg-type]  # required keys were checked above
